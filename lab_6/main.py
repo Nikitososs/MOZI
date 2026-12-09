@@ -48,75 +48,77 @@ def choose_number() -> tuple[int, int | None] | None:
     return None
 
 
-def format_report(
-    number: int,
-    variant: int | None,
-    sieve_result: QuadraticSieveResult | None,
-    sieve_error: str | None,
-    rho_result: PollardRhoResult | None,
-    rho_error: str | None,
-) -> str:
-    lines = ["Лабораторная работа № 6 — методы факторизации числа"]
+def _report_header(number: int, variant: int | None, method: str) -> list[str]:
+    lines = [f"Лабораторная работа № 6 — {method}"]
     if variant is not None:
         lines.append(f"Вариант: {variant}")
     lines.append(f"Исходное число: m = {number}")
+    return lines
 
-    lines.extend(("", "Метод квадратичного решета"))
-    if sieve_result is None:
-        lines.append(f"Результат: {sieve_error}")
+
+def format_sieve_report(
+    number: int,
+    variant: int | None,
+    result: QuadraticSieveResult | None,
+    error: str | None,
+) -> str:
+    lines = _report_header(number, variant, "метод квадратичного решета")
+    if result is None:
+        lines.append(f"Результат: {error}")
     else:
         lines.extend(
             (
+                f"Модули решёт: a={result.moduli[0]}, b={result.moduli[1]}, c={result.moduli[2]}",
+                f"x={result.x}, z=x²−m={result.x**2 - number}, y={result.y}",
+                f"p={result.p}, q={result.q}",
                 (
-                    f"Модули решёт: a={sieve_result.moduli[0]}, b={sieve_result.moduli[1]}, "
-                    f"c={sieve_result.moduli[2]}"
-                ),
-                f"x={sieve_result.x}, y={sieve_result.y}",
-                f"p={sieve_result.p}, q={sieve_result.q}",
-                (
-                    f"Проверено значений x: {sieve_result.candidates_checked}; "
-                    f"отсеяно решётами: {sieve_result.rejected_by_sieves}"
+                    f"Проверено значений x: {result.candidates_checked}; "
+                    f"отсеяно решётами: {result.rejected_by_sieves}"
                 ),
             )
         )
-        lines.extend(f"  {index}. {entry}" for index, entry in enumerate(sieve_result.trace, 1))
-
-    lines.extend(("", "ρ-метод факторизации"))
-    if rho_result is None:
-        lines.append(f"Результат: {rho_error}")
-    else:
-        lines.extend(
-            (
-                f"Начальные члены: x₀⁽¹⁾={rho_result.x0}, x₀⁽²⁾={rho_result.y0}",
-                f"Результат получен на шаге: n={rho_result.step}",
-                f"aₙ={rho_result.difference}, dₙ={rho_result.divisor}",
-                f"p={rho_result.p}, q={rho_result.q}",
-                f"Использован полином: f(x)=({rho_result.polynomial_a}x²+{rho_result.polynomial_c}) mod m",
-                f"Число перезапусков: {rho_result.restarts}",
-            )
-        )
-        lines.extend(f"  {index}. {entry}" for index, entry in enumerate(rho_result.trace, 1))
+        lines.extend(f"{index}. {entry}" for index, entry in enumerate(result.trace, 1))
     return "\n".join(lines) + "\n"
 
 
-def save_result(number: int, variant: int | None, content: str) -> Path:
+def format_rho_report(
+    number: int,
+    variant: int | None,
+    result: PollardRhoResult | None,
+    error: str | None,
+) -> str:
+    lines = _report_header(number, variant, "ρ-метод факторизации")
+    if result is None:
+        lines.append(f"Результат: {error}")
+    else:
+        lines.extend(
+            (
+                f"Начальные члены: x₀⁽¹⁾={result.x0}, x₀⁽²⁾={result.y0}",
+                f"Результат получен на шаге: n={result.step}",
+                f"aₙ={result.difference}, dₙ={result.divisor}",
+                f"p={result.p}, q={result.q}",
+                f"Использован полином: f(x)=({result.polynomial_a}x²+{result.polynomial_c}) mod m",
+                f"Число перезапусков: {result.restarts}",
+            )
+        )
+        lines.extend(f"{index}. {entry}" for index, entry in enumerate(result.trace, 1))
+    return "\n".join(lines) + "\n"
+
+
+def save_result(number: int, variant: int | None, method: str, content: str) -> Path:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    filename = (
-        f"variant_{variant}_solution.txt"
-        if variant is not None
-        else f"custom_{number}_solution.txt"
-    )
+    prefix = f"variant_{variant}" if variant is not None else f"custom_{number}"
+    filename = f"{prefix}_{method}.txt"
     output_path = OUTPUT_DIR / filename
     output_path.write_text(content, encoding="utf-8")
     return output_path
 
 
-def run_factorization() -> None:
+def run_quadratic_sieve() -> None:
     selected = choose_number()
     if selected is None:
         return
     number, variant = selected
-
     print("\nНАСТРОЙКА КВАДРАТИЧНОГО РЕШЕТА")
     values = [
         read_integer(f"Простой модуль {label}", default)
@@ -126,6 +128,22 @@ def run_factorization() -> None:
         return
     moduli = (values[0], values[1], values[2])
 
+    result = None
+    error_message = None
+    try:
+        result = quadratic_sieve(number, moduli)  # type: ignore[arg-type]
+    except ValueError as error:
+        error_message = str(error)
+    content = format_sieve_report(number, variant, result, error_message)
+    print("\n" + content)
+    print(f"Протокол сохранён: {save_result(number, variant, 'quadratic_sieve', content)}")
+
+
+def run_pollard_rho() -> None:
+    selected = choose_number()
+    if selected is None:
+        return
+    number, variant = selected
     print("\nНАЧАЛЬНЫЕ ЧЛЕНЫ ρ-МЕТОДА")
     x0 = read_integer("Начальный член первой последовательности x₀⁽¹⁾", 2)
     y0 = (
@@ -136,23 +154,15 @@ def run_factorization() -> None:
     if x0 is None or y0 is None:
         return
 
-    sieve_result = None
-    sieve_error = None
+    result = None
+    error_message = None
     try:
-        sieve_result = quadratic_sieve(number, moduli)  # type: ignore[arg-type]
+        result = pollard_rho(number, x0, y0)
     except ValueError as error:
-        sieve_error = str(error)
-
-    rho_result = None
-    rho_error = None
-    try:
-        rho_result = pollard_rho(number, x0, y0)
-    except ValueError as error:
-        rho_error = str(error)
-
-    content = format_report(number, variant, sieve_result, sieve_error, rho_result, rho_error)
+        error_message = str(error)
+    content = format_rho_report(number, variant, result, error_message)
     print("\n" + content)
-    print(f"Полный протокол сохранён: {save_result(number, variant, content)}")
+    print(f"Протокол сохранён: {save_result(number, variant, 'pollard_rho', content)}")
 
 
 def main() -> None:
@@ -160,16 +170,19 @@ def main() -> None:
         while True:
             print("\n" + "=" * 66)
             print("ЛАБОРАТОРНАЯ РАБОТА № 6 — МЕТОДЫ ФАКТОРИЗАЦИИ ЧИСЛА")
-            print("1. Факторизовать вариант или произвольное число")
+            print("1. Квадратичное решето")
+            print("2. ρ-метод")
             print("0. Выход")
             choice = input("Выберите пункт меню: ").strip()
             if choice == "1":
-                run_factorization()
+                run_quadratic_sieve()
+            elif choice == "2":
+                run_pollard_rho()
             elif choice == "0":
                 print("Работа завершена.")
                 return
             else:
-                print("Выберите 1 или 0.")
+                print("Выберите 1, 2 или 0.")
     except EOFError:
         print("\nВвод завершён.")
 
