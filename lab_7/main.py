@@ -1,5 +1,6 @@
 """Консольный интерфейс лабораторной работы № 7."""
 
+from collections import Counter
 from pathlib import Path
 
 from lab_7.discrete_log import LogResult, discrete_log
@@ -21,10 +22,16 @@ def format_summary(result: LogResult, variant: int | None = None) -> str:
             "",
         ]
     )
+    counts = Counter(x for _, _, x in result.matches)
+    lines.append(f"Всего совпадений: {len(result.matches)}")
+    lines.append(f"Уникальных x: {len(counts)}")
     if not result.matches:
         lines.append("Решение не найдено.")
     else:
-        lines.append(f"Все совпадения ({len(result.matches)}):")
+        lines.append("Статистика по x (число пар i, j):")
+        for x, count in sorted(counts.items()):
+            lines.append(f"x = {x}: {count}")
+        lines.append("Все совпадения:")
         for i, j, x in result.matches:
             lines.append(f"i = {i}, j = {j}, y_i = z_j = {result.giant[i - 1]}, x = {x}")
     return "\n".join(lines)

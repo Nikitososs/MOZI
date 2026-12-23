@@ -48,11 +48,11 @@ class LogResult:
 
 
 def discrete_log(a: int, b: int, p: int) -> LogResult:
-    """Найти x ≥ 0 для a^x ≡ b (mod p), если решение существует.
+    """Найти все совпадения при 1 ≤ i,j < p и отсортировать их по x, i, j.
 
-    Используются индексы 1..k, как в методичке. Все совпадения
-    сохраняются в matches в виде (i, j, x). Основание должно быть
-    обратимо по модулю p.
+    В matches сохраняются тройки (i, j, x), где x = i*k - j.
+    При расширенном диапазоне индексов x может быть отрицательным.
+    Основание должно быть обратимо по модулю p.
     """
     if p < 2:
         raise ValueError("Модуль должен быть не меньше 2.")
@@ -65,7 +65,7 @@ def discrete_log(a: int, b: int, p: int) -> LogResult:
     giant: list[int] = []
     y, z = 1, b
     baby_indices: dict[int, list[int]] = {}
-    for index in range(1, k + 1):
+    for index in range(1, p):
         y = y * step % p
         z = z * a % p
         giant.append(y)
@@ -76,4 +76,5 @@ def discrete_log(a: int, b: int, p: int) -> LogResult:
         for j in baby_indices.get(value, []):
             x = i * k - j
             matches.append((i, j, x))
+    matches.sort(key=lambda match: (match[2], match[0], match[1]))
     return LogResult(a, b, p, k, tuple(giant), baby_indices, matches)
