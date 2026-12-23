@@ -32,7 +32,7 @@ def test_all_variants(number):
     assert result.matches
     for i, j, x in result.matches:
         assert x == i * result.k - j
-        assert result.giant[i - 1] == result.baby[j - 1]
+        assert j in result.baby_indices[result.giant[i - 1]]
         assert pow(result.a, x, result.p) == result.b
 
 
@@ -40,7 +40,8 @@ def test_manual_example():
     result = discrete_log(6, 15, 109)
     assert result.k == 11
     assert (2, 2, 20) in result.matches
-    assert result.giant[1] == result.baby[1] == 104
+    assert result.giant[1] == 104
+    assert 2 in result.baby_indices[104]
 
 
 @pytest.mark.parametrize("p", range(2, 25))
@@ -63,7 +64,7 @@ def test_small_moduli_against_exhaustive_search(p):
                 (i, j, i * result.k - j)
                 for i in range(1, result.k + 1)
                 for j in range(1, result.k + 1)
-                if result.giant[i - 1] == result.baby[j - 1]
+                if result.giant[i - 1] == b * pow(a, j, p) % p
             }
             assert set(result.matches) == expected_matches
 

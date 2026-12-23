@@ -33,9 +33,10 @@ def format_summary(result: LogResult, variant: int | None = None) -> str:
 def format_result(result: LogResult, variant: int | None = None) -> str:
     lines = [format_summary(result, variant)]
     lines.extend(["", "n\ty_n\tz_n"])
-    lines.extend(
-        f"{n}\t{y}\t{z}" for n, (y, z) in enumerate(zip(result.giant, result.baby, strict=True), 1)
-    )
+    z = result.b
+    for n, y in enumerate(result.giant, 1):
+        z = z * result.a % result.p
+        lines.append(f"{n}\t{y}\t{z}")
     return "\n".join(lines) + "\n"
 
 

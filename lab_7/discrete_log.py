@@ -43,7 +43,7 @@ class LogResult:
     p: int
     k: int
     giant: tuple[int, ...]
-    baby: tuple[int, ...]
+    baby_indices: dict[int, list[int]]
     matches: list[tuple[int, int, int]]
 
 
@@ -63,14 +63,12 @@ def discrete_log(a: int, b: int, p: int) -> LogResult:
     k = integer_sqrt(p) + 1
     step = modular_power(a, k, p)
     giant: list[int] = []
-    baby: list[int] = []
     y, z = 1, b
     baby_indices: dict[int, list[int]] = {}
     for index in range(1, k + 1):
         y = y * step % p
         z = z * a % p
         giant.append(y)
-        baby.append(z)
         baby_indices.setdefault(z, []).append(index)
 
     matches: list[tuple[int, int, int]] = []
@@ -78,4 +76,4 @@ def discrete_log(a: int, b: int, p: int) -> LogResult:
         for j in baby_indices.get(value, []):
             x = i * k - j
             matches.append((i, j, x))
-    return LogResult(a, b, p, k, tuple(giant), tuple(baby), matches)
+    return LogResult(a, b, p, k, tuple(giant), baby_indices, matches)
