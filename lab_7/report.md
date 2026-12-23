@@ -95,6 +95,8 @@ $$
 
 Запуск выполняется командой `python -m lab_7.main` из корня репозитория. В меню можно выбрать вариант от 1 до 30 или ввести собственные $a$, $b$, $p$. Программа проверяет взаимную простоту основания и модуля, сообщает об отсутствии решения и сохраняет протокол в каталоге `lab_7/outputs/`.
 
+Функция `discrete_log(a, b, p)` принимает только математические параметры. Номер варианта используется интерфейсом при оформлении протокола и выборе имени файла.
+
 ## Контрольные вопросы
 
 1. Формула получается из равенства $a^{ik}\equiv b a^j\pmod p$. После умножения на обратный к $a^j$ элемент имеем $a^{ik-j}\equiv b\pmod p$, следовательно, $x=ik-j$.
@@ -114,8 +116,6 @@ $$
 
 from dataclasses import dataclass
 from math import gcd
-
-from lab_7.variants import Variant
 
 
 def integer_sqrt(number: int) -> int:
@@ -161,10 +161,9 @@ class LogResult:
     i: int | None
     j: int | None
     x: int | None
-    variant: int | None = None
 
 
-def discrete_log(a: int, b: int, p: int, variant: int | None = None) -> LogResult:
+def discrete_log(a: int, b: int, p: int) -> LogResult:
     """Найти x ≥ 0 для a^x ≡ b (mod p), если решение существует.
 
     Используются индексы 1..k, как в методичке. Для повторяющихся
@@ -196,10 +195,6 @@ def discrete_log(a: int, b: int, p: int, variant: int | None = None) -> LogResul
             x = i * k - j
             if modular_power(a, x, p) != b:
                 raise ArithmeticError("Проверка найденного логарифма не выполнена.")
-            return LogResult(a, b, p, k, tuple(giant), tuple(baby), i, j, x, variant)
-    return LogResult(a, b, p, k, tuple(giant), tuple(baby), None, None, None, variant)
-
-
-def solve_variant(variant: Variant) -> LogResult:
-    return discrete_log(variant.a, variant.b, variant.p, variant.number)
+            return LogResult(a, b, p, k, tuple(giant), tuple(baby), i, j, x)
+    return LogResult(a, b, p, k, tuple(giant), tuple(baby), None, None, None)
 ```

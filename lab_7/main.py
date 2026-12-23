@@ -2,17 +2,17 @@
 
 from pathlib import Path
 
-from lab_7.discrete_log import LogResult, discrete_log, solve_variant
+from lab_7.discrete_log import LogResult, discrete_log
 from lab_7.variants import VARIANTS
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
 DEFAULT_VARIANT = 16
 
 
-def format_result(result: LogResult) -> str:
+def format_result(result: LogResult, variant: int | None = None) -> str:
     lines = ["Вычисление дискретного логарифма"]
-    if result.variant is not None:
-        lines.append(f"Вариант: {result.variant}")
+    if variant is not None:
+        lines.append(f"Вариант: {variant}")
     lines.extend(
         [
             f"a = {result.a}, b = {result.b}, p = {result.p}",
@@ -39,11 +39,11 @@ def format_result(result: LogResult) -> str:
     return "\n".join(lines) + "\n"
 
 
-def save_result(result: LogResult) -> Path:
+def save_result(result: LogResult, variant: int | None = None) -> Path:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    label = str(result.variant) if result.variant is not None else "custom"
+    label = str(variant) if variant is not None else "custom"
     path = OUTPUT_DIR / f"variant_{label}_solution.txt"
-    path.write_text(format_result(result), encoding="utf-8")
+    path.write_text(format_result(result, variant), encoding="utf-8")
     return path
 
 
@@ -69,6 +69,7 @@ def main() -> None:
         if choice == "0":
             return
         try:
+            number = None
             if choice == "1":
                 number = read_number("Номер варианта", DEFAULT_VARIANT)
                 if number is None:
@@ -76,7 +77,8 @@ def main() -> None:
                 if number not in VARIANTS:
                     print("Номер варианта должен быть от 1 до 30.")
                     continue
-                result = solve_variant(VARIANTS[number])
+                variant = VARIANTS[number]
+                result = discrete_log(variant.a, variant.b, variant.p)
             elif choice == "2":
                 a = read_number("a")
                 if a is None:
@@ -91,8 +93,8 @@ def main() -> None:
             else:
                 print("Неизвестный пункт меню.")
                 continue
-            print("\n".join(format_result(result).splitlines()[:9]))
-            print(f"Протокол сохранён в {save_result(result)}")
+            print("\n".join(format_result(result, number).splitlines()[:9]))
+            print(f"Протокол сохранён в {save_result(result, number)}")
         except ValueError as error:
             print(f"Ошибка: {error}")
 

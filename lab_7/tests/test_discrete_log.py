@@ -4,7 +4,6 @@ from lab_7.discrete_log import (
     discrete_log,
     integer_sqrt,
     modular_power,
-    solve_variant,
 )
 from lab_7.main import format_result
 from lab_7.variants import VARIANTS
@@ -28,7 +27,8 @@ def test_modular_power(base, exponent, modulus):
 
 @pytest.mark.parametrize("number", range(1, 31))
 def test_all_variants(number):
-    result = solve_variant(VARIANTS[number])
+    variant = VARIANTS[number]
+    result = discrete_log(variant.a, variant.b, variant.p)
     assert result.x is not None
     assert result.i is not None and result.j is not None
     assert result.x == result.i * result.k - result.j
@@ -66,3 +66,15 @@ def test_no_solution_and_zero_exponent():
     assert discrete_log(4, 3, 7).x is None
     assert discrete_log(4, 1, 7).x == 0
     assert "Решение не найдено" in format_result(discrete_log(4, 3, 7))
+
+
+def test_variant_is_only_used_in_report(tmp_path, monkeypatch):
+    import lab_7.main as interface
+
+    monkeypatch.setattr(interface, "OUTPUT_DIR", tmp_path)
+    result = discrete_log(7, 28620, 30539)
+    assert result.x == 2974
+    assert "Вариант:" not in interface.format_result(result)
+    assert "Вариант: 16" in interface.format_result(result, 16)
+    assert interface.save_result(result, 16).name == "variant_16_solution.txt"
+    assert interface.save_result(result).name == "variant_custom_solution.txt"
