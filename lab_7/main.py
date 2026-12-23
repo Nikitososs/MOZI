@@ -9,7 +9,7 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
 DEFAULT_VARIANT = 16
 
 
-def format_result(result: LogResult, variant: int | None = None) -> str:
+def format_summary(result: LogResult, variant: int | None = None) -> str:
     lines = ["Вычисление дискретного логарифма"]
     if variant is not None:
         lines.append(f"Вариант: {variant}")
@@ -21,17 +21,17 @@ def format_result(result: LogResult, variant: int | None = None) -> str:
             "",
         ]
     )
-    if result.x is None:
+    if not result.matches:
         lines.append("Решение не найдено.")
     else:
-        lines.extend(
-            [
-                f"i = {result.i}, j = {result.j}",
-                f"y_i = z_j = {result.giant[result.i - 1]}",
-                f"x = i*k - j = {result.x}",
-                f"Проверка: {result.a}^{result.x} mod {result.p} = {result.b}",
-            ]
-        )
+        lines.append(f"Все совпадения ({len(result.matches)}):")
+        for i, j, x in result.matches:
+            lines.append(f"i = {i}, j = {j}, y_i = z_j = {result.giant[i - 1]}, x = {x}")
+    return "\n".join(lines)
+
+
+def format_result(result: LogResult, variant: int | None = None) -> str:
+    lines = [format_summary(result, variant)]
     lines.extend(["", "n\ty_n\tz_n"])
     lines.extend(
         f"{n}\t{y}\t{z}" for n, (y, z) in enumerate(zip(result.giant, result.baby, strict=True), 1)
@@ -93,7 +93,7 @@ def main() -> None:
             else:
                 print("Неизвестный пункт меню.")
                 continue
-            print("\n".join(format_result(result, number).splitlines()[:9]))
+            print(format_summary(result, number))
             print(f"Протокол сохранён в {save_result(result, number)}")
         except ValueError as error:
             print(f"Ошибка: {error}")

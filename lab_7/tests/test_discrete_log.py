@@ -29,16 +29,17 @@ def test_modular_power(base, exponent, modulus):
 def test_all_variants(number):
     variant = VARIANTS[number]
     result = discrete_log(variant.a, variant.b, variant.p)
-    assert result.x is not None
-    assert result.i is not None and result.j is not None
-    assert result.x == result.i * result.k - result.j
-    assert result.giant[result.i - 1] == result.baby[result.j - 1]
-    assert pow(result.a, result.x, result.p) == result.b
+    assert result.matches
+    for i, j, x in result.matches:
+        assert x == i * result.k - j
+        assert result.giant[i - 1] == result.baby[j - 1]
+        assert pow(result.a, x, result.p) == result.b
 
 
 def test_manual_example():
     result = discrete_log(6, 15, 109)
-    assert (result.k, result.i, result.j, result.x) == (11, 2, 2, 20)
+    assert result.k == 11
+    assert (2, 2, 20) in result.matches
     assert result.giant[1] == result.baby[1] == 104
 
 
@@ -53,7 +54,18 @@ def test_small_moduli_against_exhaustive_search(p):
         for x in range(p):
             expected.setdefault(pow(a, x, p), x)
         for b in range(p):
-            assert discrete_log(a, b, p).x == expected.get(b)
+            result = discrete_log(a, b, p)
+            if b in expected:
+                assert min(x for _, _, x in result.matches) == expected[b]
+            else:
+                assert not result.matches
+            expected_matches = {
+                (i, j, i * result.k - j)
+                for i in range(1, result.k + 1)
+                for j in range(1, result.k + 1)
+                if result.giant[i - 1] == result.baby[j - 1]
+            }
+            assert set(result.matches) == expected_matches
 
 
 @pytest.mark.parametrize("a, b, p", [(2, 1, 1), (2, 3, 4), (0, 1, 7)])
@@ -63,8 +75,8 @@ def test_invalid_inputs(a, b, p):
 
 
 def test_no_solution_and_zero_exponent():
-    assert discrete_log(4, 3, 7).x is None
-    assert discrete_log(4, 1, 7).x == 0
+    assert not discrete_log(4, 3, 7).matches
+    assert min(x for _, _, x in discrete_log(4, 1, 7).matches) == 0
     assert "Решение не найдено" in format_result(discrete_log(4, 3, 7))
 
 
@@ -73,7 +85,7 @@ def test_variant_is_only_used_in_report(tmp_path, monkeypatch):
 
     monkeypatch.setattr(interface, "OUTPUT_DIR", tmp_path)
     result = discrete_log(7, 28620, 30539)
-    assert result.x == 2974
+    assert (17, 1, 2974) in result.matches
     assert "Вариант:" not in interface.format_result(result)
     assert "Вариант: 16" in interface.format_result(result, 16)
     assert interface.save_result(result, 16).name == "variant_16_solution.txt"

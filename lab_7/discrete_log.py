@@ -44,17 +44,15 @@ class LogResult:
     k: int
     giant: tuple[int, ...]
     baby: tuple[int, ...]
-    i: int | None
-    j: int | None
-    x: int | None
+    matches: list[tuple[int, int, int]]
 
 
 def discrete_log(a: int, b: int, p: int) -> LogResult:
     """Найти x ≥ 0 для a^x ≡ b (mod p), если решение существует.
 
-    Используются индексы 1..k, как в методичке. Для повторяющихся
-    значений z_j сохраняется наибольший j, чтобы получить наименьший x
-    при первом совпадении. Основание должно быть обратимо по модулю p.
+    Используются индексы 1..k, как в методичке. Все совпадения
+    сохраняются в matches в виде (i, j, x). Основание должно быть
+    обратимо по модулю p.
     """
     if p < 2:
         raise ValueError("Модуль должен быть не меньше 2.")
@@ -67,19 +65,17 @@ def discrete_log(a: int, b: int, p: int) -> LogResult:
     giant: list[int] = []
     baby: list[int] = []
     y, z = 1, b
-    baby_indices: dict[int, int] = {}
+    baby_indices: dict[int, list[int]] = {}
     for index in range(1, k + 1):
         y = y * step % p
         z = z * a % p
         giant.append(y)
         baby.append(z)
-        baby_indices[z] = index
+        baby_indices.setdefault(z, []).append(index)
 
+    matches: list[tuple[int, int, int]] = []
     for i, value in enumerate(giant, start=1):
-        j = baby_indices.get(value)
-        if j is not None:
+        for j in baby_indices.get(value, []):
             x = i * k - j
-            if modular_power(a, x, p) != b:
-                raise ArithmeticError("Проверка найденного логарифма не выполнена.")
-            return LogResult(a, b, p, k, tuple(giant), tuple(baby), i, j, x)
-    return LogResult(a, b, p, k, tuple(giant), tuple(baby), None, None, None)
+            matches.append((i, j, x))
+    return LogResult(a, b, p, k, tuple(giant), tuple(baby), matches)
